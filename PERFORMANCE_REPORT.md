@@ -1,5 +1,7 @@
 # Performance report
 
+These measurements are the 1.0.0 baseline. The 1.0.1 paper animation was visually verified on the Windows desktop but has not received a separate animation CPU/FPS benchmark.
+
 Measured on 15 December 2026 in the available Windows 10 x64 desktop session, using Electron 45.7.0 / bundled Node 24.23.0. Raw evidence: `storage/logs/performance.json`. Run `npm run measure` to reproduce with a new isolated D-drive database.
 
 | Measurement                                            | Observed sample                                                        |

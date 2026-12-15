@@ -1,6 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { clampPosition, projectThrow, springStep, magneticSnap } from '../../packages/physics';
+import { paperFallState } from '../../packages/physics/paper';
 describe('desktop physics', () => {
+  it('releases paper continuously and limits downward speed through drag', () => {
+    const options = {
+      width: 360,
+      height: 440,
+      x: 250,
+      y: 200,
+      viewportWidth: 1920,
+      viewportHeight: 1080,
+    };
+    expect(paperFallState(0, options)).toMatchObject({ x: 250, y: 200, bend: 0, roll: 0 });
+    const early = paperFallState(0.2, options),
+      late = paperFallState(2, options),
+      next = paperFallState(2.1, options);
+    expect(early.y).toBeGreaterThan(200);
+    expect(late.bend).toBeGreaterThan(10);
+    expect((next.y - late.y) / 0.1).toBeLessThan(500);
+    expect(paperFallState(late.duration, options)).toMatchObject({ done: true, opacity: 0 });
+    for (let t = 0; t < 8; t += 0.07)
+      expect(
+        Object.values(paperFallState(t, options)).every(
+          (v) => typeof v === 'boolean' || Number.isFinite(v),
+        ),
+      ).toBe(true);
+  });
   it('keeps notes visible on negative-coordinate monitors', () => {
     expect(
       clampPosition(

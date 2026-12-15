@@ -9,6 +9,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import { TextStyleKit } from '@tiptap/extension-text-style';
 import Highlight from '@tiptap/extension-highlight';
 import DOMPurify from 'dompurify';
+import { Pin, PencilLine, MoreHorizontal } from 'lucide-react';
 import { COLORS, MATERIALS, NOTE_TYPES, type Note } from '../../../../packages/shared/types';
 import { createTripleClickDetector, type GestureResult } from '../../../../packages/gestures';
 import InkCanvas from './InkCanvas';
@@ -48,6 +49,8 @@ export default function NoteEditor({
     save(p);
   };
   const [ink, setInk] = useState(['handwriting', 'sketch'].includes(note.type)),
+    [menu, setMenu] = useState(false),
+    [formatting, setFormatting] = useState(!floating),
     [appearance, setAppearance] = useState(false),
     [task, setTask] = useState(''),
     [message, setMessage] = useState(''),
@@ -60,6 +63,8 @@ export default function NoteEditor({
   const callbacks = useRef(onChange);
   callbacks.current = onChange;
   const triple = useRef(createTripleClickDetector()),
+    settingsPanel = useRef<HTMLDivElement>(null),
+    settingsButton = useRef<HTMLButtonElement>(null),
     body = useRef<HTMLDivElement>(null),
     drag = useRef<{ sx: number; sy: number; x: number; y: number; moved: boolean } | null>(null),
     lastDrag = useRef(0);
@@ -91,6 +96,32 @@ export default function NoteEditor({
     if (editor && !editor.isFocused && safe(note.html || '<p></p>') !== editor.getHTML())
       editor.commands.setContent(safe(note.html || '<p></p>'), { emitUpdate: false });
   }, [editor, note.id, note.html]);
+  useEffect(() => {
+    editor?.setEditable(!ink);
+  }, [editor, ink]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenu(false);
+        settingsButton.current?.focus();
+      }
+    };
+    const outside = (e: PointerEvent) => {
+      if (
+        !settingsPanel.current?.contains(e.target as Node) &&
+        !settingsButton.current?.contains(e.target as Node) &&
+        !(e.target as HTMLElement).closest('.ad-find')
+      )
+        setMenu(false);
+    };
+    document.addEventListener('keydown', close);
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      document.removeEventListener('keydown', close);
+      document.removeEventListener('pointerdown', outside);
+    };
+  }, [menu]);
   useEffect(() => {
     const stop = window.aether.onCommand((c) => {
       if (c === 'ink') setInk((v) => !v);
@@ -205,7 +236,24 @@ export default function NoteEditor({
       aria-label={label}
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
-      onClick={() => action(fn)}
+      onClick={() => {
+        action(fn);
+        if (
+          [
+            'Copy note',
+            'Cut selection or note',
+            'Paste',
+            'Duplicate note',
+            'Save to Vault',
+            'Delete note',
+            'Float on desktop',
+            'Attach file',
+            'Collapse note',
+            'Minimize note',
+          ].includes(label)
+        )
+          setMenu(false);
+      }}
     >
       {text}
     </button>
@@ -225,7 +273,7 @@ export default function NoteEditor({
   const remaining = Math.max(0, new Date(data.deadline || '').getTime() - now) || 0;
   return (
     <article
-      className="ad-note"
+      className={'ad-note' + (ink ? ' ink-active' : '')}
       data-material={note.material}
       style={
         {
@@ -277,100 +325,175 @@ export default function NoteEditor({
           placeholder="Untitled note"
           onChange={(e) => onChange({ title: e.target.value })}
         />
-        {tool(note.pinned ? 'Unpin note' : 'Pin note', '⌖', () =>
-          onChange({ pinned: !note.pinned }),
-        )}
-        {tool(note.locked ? 'Unlock position' : 'Lock position', note.locked ? '▣' : '◇', () =>
-          onChange({ locked: !note.locked }),
-        )}
-        {tool('Paper appearance', '◐', () => setAppearance(!appearance))}
-        {onFloat && tool('Float on desktop', '↗', onFloat)}
+        <button
+          type="button"
+          title={note.pinned ? 'Unpin note' : 'Pin note'}
+          aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
+          aria-pressed={note.pinned}
+          onClick={() => onChange({ pinned: !note.pinned })}
+        >
+          <Pin size={16} fill={note.pinned ? 'currentColor' : 'none'} />
+        </button>
+        <button
+          type="button"
+          title={ink ? 'Switch to typing' : 'Draw with Aether Ink'}
+          aria-label="Toggle Aether Ink"
+          aria-pressed={ink}
+          onClick={() => {
+            setInk(!ink);
+            setMenu(false);
+          }}
+        >
+          <PencilLine size={17} />
+        </button>
+        <button
+          ref={settingsButton}
+          type="button"
+          title="Note settings"
+          aria-label="Note settings"
+          aria-expanded={menu}
+          aria-controls={'note-settings-' + note.id}
+          onClick={() => setMenu(!menu)}
+        >
+          <MoreHorizontal size={18} />
+        </button>
         {onClose && tool('Close note', '×', onClose)}
       </header>
-      {appearance && (
-        <div className="ad-appearance">
-          <div className="ad-colors">
-            {COLORS.map((c) => (
-              <button
-                aria-label={'Paper color ' + c}
-                key={c}
-                style={{ background: c }}
-                onClick={() => onChange({ color: c })}
-              />
-            ))}
-            <input
-              aria-label="Custom paper color"
-              type="color"
-              value={note.color}
-              onChange={(e) => onChange({ color: e.target.value })}
-            />
+      {menu && (
+        <div
+          ref={settingsPanel}
+          id={'note-settings-' + note.id}
+          className="ad-note-settings"
+          role="region"
+          aria-label="Sticky note settings"
+        >
+          <div className="ad-settings-heading">
+            <strong>Sticky note settings</strong>
+            <button
+              aria-label="Close note settings"
+              onClick={() => {
+                setMenu(false);
+                settingsButton.current?.focus();
+              }}
+            >
+              ×
+            </button>
           </div>
-          {floating && (
-            <>
-              <button
-                onClick={() => action(() => window.aether.windowAction('next-monitor', note.id))}
-              >
-                Move to next monitor
-              </button>
-              <button onClick={() => action(() => window.aether.windowAction('focus', note.id))}>
-                Focus Bubble
-              </button>
-            </>
+          <div className="ad-settings-actions">
+            {tool(
+              note.locked ? 'Unlock position' : 'Lock position',
+              note.locked ? 'Unlock position' : 'Lock position',
+              () => onChange({ locked: !note.locked }),
+            )}
+            {tool('Paper appearance', 'Color & paper', () => setAppearance(!appearance))}
+            {tool('Formatting tools', formatting ? 'Hide formatting' : 'Text formatting', () => {
+              setFormatting(!formatting);
+              setMenu(false);
+            })}
+            {onFloat && !floating && tool('Float on desktop', 'Float on desktop', onFloat)}
+            {floating &&
+              tool('Collapse note', 'Collapse / expand', () =>
+                window.aether.windowAction('collapse', note.id),
+              )}
+            {floating &&
+              tool('Minimize note', 'Minimize', () =>
+                window.aether.windowAction('minimize', note.id),
+              )}
+            {tool('Attach file', 'Attach file', () => window.aether.attach(note.id))}
+          </div>
+          {appearance && (
+            <div className="ad-appearance">
+              <div className="ad-colors">
+                {COLORS.map((c) => (
+                  <button
+                    aria-label={'Paper color ' + c}
+                    key={c}
+                    style={{ background: c }}
+                    onClick={() => onChange({ color: c })}
+                  />
+                ))}
+                <input
+                  aria-label="Custom paper color"
+                  type="color"
+                  value={note.color}
+                  onChange={(e) => onChange({ color: e.target.value })}
+                />
+              </div>
+              {floating && (
+                <>
+                  <button
+                    onClick={() =>
+                      action(() => window.aether.windowAction('next-monitor', note.id))
+                    }
+                  >
+                    Move to next monitor
+                  </button>
+                  <button
+                    onClick={() => action(() => window.aether.windowAction('focus', note.id))}
+                  >
+                    Focus Bubble
+                  </button>
+                </>
+              )}
+              <label>
+                Material
+                <select
+                  value={note.material}
+                  onChange={(e) => onChange({ material: e.target.value })}
+                >
+                  {MATERIALS.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Opacity
+                <input
+                  aria-label="Note opacity"
+                  type="range"
+                  min=".3"
+                  max="1"
+                  step=".05"
+                  value={note.opacity}
+                  onChange={(e) => onChange({ opacity: +e.target.value })}
+                />
+              </label>
+              <label>
+                Rotation
+                <input
+                  aria-label="Note rotation"
+                  type="range"
+                  min="-10"
+                  max="10"
+                  value={note.rotation}
+                  onChange={(e) => onChange({ rotation: +e.target.value })}
+                />
+              </label>
+            </div>
           )}
-          <label>
-            Material
-            <select value={note.material} onChange={(e) => onChange({ material: e.target.value })}>
-              {MATERIALS.map((m) => (
-                <option key={m}>{m}</option>
+          <div className="ad-modebar">
+            <select
+              aria-label="Note template"
+              value={note.type}
+              onChange={(e) => onChange({ type: e.target.value as Note['type'] })}
+            >
+              {NOTE_TYPES.map((t) => (
+                <option value={t.id} key={t.id}>
+                  {t.label}
+                </option>
               ))}
             </select>
-          </label>
-          <label>
-            Opacity
-            <input
-              aria-label="Note opacity"
-              type="range"
-              min=".3"
-              max="1"
-              step=".05"
-              value={note.opacity}
-              onChange={(e) => onChange({ opacity: +e.target.value })}
-            />
-          </label>
-          <label>
-            Rotation
-            <input
-              aria-label="Note rotation"
-              type="range"
-              min="-10"
-              max="10"
-              value={note.rotation}
-              onChange={(e) => onChange({ rotation: +e.target.value })}
-            />
-          </label>
+            <span />
+            {tool('Copy note', '⧉', copy)}
+            {tool('Cut selection or note', '✂', () => copy(true))}
+            {tool('Paste', '▤', paste)}
+            {onDuplicate && tool('Duplicate note', '＋⧉', onDuplicate)}
+            {onVault && tool('Save to Vault', '♧', onVault)}
+            {tool('Delete note', '⌫', onDelete)}
+          </div>
         </div>
       )}
-      <div className="ad-modebar">
-        <select
-          aria-label="Note template"
-          value={note.type}
-          onChange={(e) => onChange({ type: e.target.value as Note['type'] })}
-        >
-          {NOTE_TYPES.map((t) => (
-            <option value={t.id} key={t.id}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        <span />
-        {tool('Copy note', '⧉', copy)}
-        {tool('Cut selection or note', '✂', () => copy(true))}
-        {tool('Paste', '▤', paste)}
-        {onDuplicate && tool('Duplicate note', '＋⧉', onDuplicate)}
-        {onVault && tool('Save to Vault', '♧', onVault)}
-        {tool('Delete note', '⌫', onDelete)}
-      </div>
-      {!isTask && !isRaw && !ink && (
+      {!isTask && !isRaw && !ink && formatting && (
         <div
           className={
             'ad-rich-toolbar ' + (editor && !editor.state.selection.empty ? 'context-active' : '')
@@ -418,7 +541,7 @@ export default function NoteEditor({
         </div>
       )}
       <div className="ad-note-body" ref={body}>
-        <div className="ad-note-content">
+        <div className="ad-note-content" inert={ink}>
           {isTask ? (
             <section className="ad-checklist">
               <div className="ad-task-summary">
@@ -606,85 +729,75 @@ export default function NoteEditor({
           onStatus={setMessage}
         />
       </div>
-      <div className="ad-find">
-        <input
-          aria-label="Find text"
-          placeholder="Find…"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-        />
-        <input
-          aria-label="Replace text"
-          placeholder="Replace…"
-          value={replacement}
-          onChange={(e) => setReplacement(e.target.value)}
-        />
-        {tool('Find next', 'Find', () => {
-          if (!find) return;
-          if (isRaw) {
-            const field = body.current?.querySelector('textarea');
-            if (field) {
-              const at = field.value.indexOf(find, field.selectionEnd);
-              const next = at < 0 ? field.value.indexOf(find) : at;
-              if (next >= 0) {
-                field.focus();
-                field.setSelectionRange(next, next + find.length);
+      {menu && (
+        <div className="ad-find">
+          <input
+            aria-label="Find text"
+            placeholder="Find…"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+          />
+          <input
+            aria-label="Replace text"
+            placeholder="Replace…"
+            value={replacement}
+            onChange={(e) => setReplacement(e.target.value)}
+          />
+          {tool('Find next', 'Find', () => {
+            if (!find) return;
+            if (isRaw) {
+              const field = body.current?.querySelector('textarea');
+              if (field) {
+                const at = field.value.indexOf(find, field.selectionEnd);
+                const next = at < 0 ? field.value.indexOf(find) : at;
+                if (next >= 0) {
+                  field.focus();
+                  field.setSelectionRange(next, next + find.length);
+                }
               }
+            } else if (editor) {
+              const matches: { from: number; to: number }[] = [];
+              editor.state.doc.descendants((node, pos) => {
+                if (node.isText && node.text) {
+                  let start = 0,
+                    index;
+                  while ((index = node.text.indexOf(find, start)) !== -1) {
+                    matches.push({ from: pos + index, to: pos + index + find.length });
+                    start = index + find.length;
+                  }
+                }
+              });
+              const match = matches.find((m) => m.from >= editor.state.selection.to) || matches[0];
+              if (match) editor.chain().focus().setTextSelection(match).run();
+              setMessage(matches.length + ' matches');
             }
-          } else if (editor) {
-            const matches: { from: number; to: number }[] = [];
-            editor.state.doc.descendants((node, pos) => {
-              if (node.isText && node.text) {
-                let start = 0,
-                  index;
-                while ((index = node.text.indexOf(find, start)) !== -1) {
-                  matches.push({ from: pos + index, to: pos + index + find.length });
-                  start = index + find.length;
+          })}
+          {tool('Replace all', 'Replace', () => {
+            if (!find) return;
+            if (isRaw) onChange({ text: note.text.replaceAll(find, replacement) });
+            else if (editor) {
+              const tr = editor.state.tr,
+                matches: { from: number; to: number }[] = [];
+              editor.state.doc.descendants((node, pos) => {
+                if (node.isText && node.text) {
+                  let start = 0,
+                    index;
+                  while ((index = node.text.indexOf(find, start)) !== -1) {
+                    matches.push({ from: pos + index, to: pos + index + find.length });
+                    start = index + find.length;
+                  }
                 }
-              }
-            });
-            const match = matches.find((m) => m.from >= editor.state.selection.to) || matches[0];
-            if (match) editor.chain().focus().setTextSelection(match).run();
-            setMessage(matches.length + ' matches');
-          }
-        })}
-        {tool('Replace all', 'Replace', () => {
-          if (!find) return;
-          if (isRaw) onChange({ text: note.text.replaceAll(find, replacement) });
-          else if (editor) {
-            const tr = editor.state.tr,
-              matches: { from: number; to: number }[] = [];
-            editor.state.doc.descendants((node, pos) => {
-              if (node.isText && node.text) {
-                let start = 0,
-                  index;
-                while ((index = node.text.indexOf(find, start)) !== -1) {
-                  matches.push({ from: pos + index, to: pos + index + find.length });
-                  start = index + find.length;
-                }
-              }
-            });
-            for (const m of matches.reverse()) tr.insertText(replacement, m.from, m.to);
-            editor.view.dispatch(tr);
-            setMessage(`${matches.length} replacements`);
-          }
-        })}
-      </div>
+              });
+              for (const m of matches.reverse()) tr.insertText(replacement, m.from, m.to);
+              editor.view.dispatch(tr);
+              setMessage(`${matches.length} replacements`);
+            }
+          })}
+        </div>
+      )}
       <footer className="ad-note-footer">
         <span role="status">{message || 'Saved locally · a little space, all yours.'}</span>
-        <button onClick={() => action(() => window.aether.attach(note.id))}>＋ File</button>
-        <button
-          className={ink ? 'active' : ''}
-          aria-label="Toggle Aether Ink"
-          onClick={() => setInk(!ink)}
-        >
-          {ink ? 'Aa Type' : '〰 Ink'}
-        </button>
-        {floating && (
-          <button onClick={() => action(() => window.aether.windowAction('minimize', note.id))}>
-            −
-          </button>
-        )}
+        <span className="ad-input-mode">{ink ? 'INK MODE · draw on the paper' : 'TYPE MODE'}</span>
       </footer>
     </article>
   );

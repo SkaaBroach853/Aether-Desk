@@ -6,7 +6,7 @@ Publisher: Aaditya Devadiga
 
 A local-first Windows paper workspace built with Electron, React, TypeScript, Vite, Tailwind, Motion, Tiptap, Perfect Freehand, Zustand and real SQLite. Source, build tools, application storage and release artifacts live under `D:\AetherDesk`.
 
-This is a functional **1.0 release candidate**, with documented scope limits. It is not a claim that every advanced feature in the original specification has been completed. Read [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) and [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) before distribution.
+This is a functional **1.0.1 release candidate**, with documented scope limits. It is not a claim that every advanced feature in the original specification has been completed. Read [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) and [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) before distribution.
 
 ## Run
 

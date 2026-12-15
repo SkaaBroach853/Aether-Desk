@@ -30,12 +30,13 @@ export function inkPath(s: InkStroke) {
     },
   );
   if (!p.length) return '';
+  const last = p[p.length - 1];
   return (
-    'M' +
+    `M${(last[0] + p[0][0]) / 2},${(last[1] + p[0][1]) / 2} ` +
     p
       .map((v, i) => {
         const n = p[(i + 1) % p.length];
-        return `${v[0]},${v[1]} Q${v[0]},${v[1]} ${(v[0] + n[0]) / 2},${(v[1] + n[1]) / 2}`;
+        return `Q${v[0]},${v[1]} ${(v[0] + n[0]) / 2},${(v[1] + n[1]) / 2}`;
       })
       .join(' ') +
     ' Z'
@@ -60,7 +61,12 @@ export default function InkCanvas({
     [opacity, setOpacity] = useState(1),
     [draft, setDraft] = useState<InkPoint[]>([]),
     [selected, setSelected] = useState<string[]>([]),
+    [visibleStrokes, setVisibleStrokes] = useState(strokes),
+    [height, setHeight] = useState(230),
+    [controlsBottom, setControlsBottom] = useState(230),
     [, version] = useState(0);
+  const layer = useRef<HTMLDivElement>(null),
+    previous = useRef(strokes);
   const current = useRef<InkPoint[]>([]),
     pointer = useRef<number | null>(null),
     past = useRef<InkStroke[][]>([]),
@@ -68,7 +74,31 @@ export default function InkCanvas({
     pending = useRef<InkPoint[][]>([]),
     timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     rows = useRef(strokes);
-  rows.current = strokes;
+  useEffect(() => {
+    if (previous.current !== strokes) {
+      previous.current = strokes;
+      rows.current = strokes;
+      setVisibleStrokes(strokes);
+    }
+  }, [strokes]);
+  useEffect(() => {
+    const body = layer.current?.parentElement;
+    const content = body?.querySelector('.ad-note-content');
+    if (!body || !content) return;
+    const measure = () => {
+      setHeight(Math.max(body.clientHeight, content.scrollHeight));
+      setControlsBottom(body.scrollTop + body.clientHeight);
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(body);
+    resize.observe(content);
+    body.addEventListener('scroll', measure, { passive: true });
+    measure();
+    return () => {
+      resize.disconnect();
+      body.removeEventListener('scroll', measure);
+    };
+  }, []);
   useEffect(
     () => () => {
       clearTimeout(timeout.current);
@@ -80,6 +110,7 @@ export default function InkCanvas({
     if (past.current.length > 60) past.current.shift();
     future.current = [];
     rows.current = next;
+    setVisibleStrokes(next);
     onChange(next);
     version((v) => v + 1);
   };
@@ -87,10 +118,14 @@ export default function InkCanvas({
     e: React.PointerEvent<SVGSVGElement> | PointerEvent,
     svg: SVGSVGElement,
   ): InkPoint => {
+    const matrix = svg.getScreenCTM();
     const r = svg.getBoundingClientRect();
+    const point = matrix
+      ? new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
+      : { x: e.clientX - r.left, y: e.clientY - r.top };
     return {
-      x: e.clientX - r.left,
-      y: e.clientY - r.top,
+      x: point.x,
+      y: point.y,
       pressure: e.pointerType === 'pen' ? Math.max(0.05, e.pressure || 0.5) : 0.5,
       tiltX: e.tiltX,
       tiltY: e.tiltY,
@@ -178,7 +213,7 @@ export default function InkCanvas({
     ]);
   };
   return (
-    <div className={'ad-ink-layer ' + (active ? 'active' : '')}>
+    <div ref={layer} className={'ad-ink-layer ' + (active ? 'active' : '')} style={{ height }}>
       <svg
         className="ad-ink-surface"
         aria-label="Aether Ink drawing surface"
@@ -199,6 +234,7 @@ export default function InkCanvas({
         }}
         onPointerUp={(e) => {
           if (pointer.current !== e.pointerId) return;
+          current.current.push(local(e, e.currentTarget));
           pointer.current = null;
           e.currentTarget.releasePointerCapture(e.pointerId);
           finish(current.current);
@@ -211,7 +247,7 @@ export default function InkCanvas({
           setDraft([]);
         }}
       >
-        {strokes.map((s) => (
+        {visibleStrokes.map((s) => (
           <path
             key={s.id}
             d={inkPath(s)}
@@ -238,7 +274,10 @@ export default function InkCanvas({
         )}
       </svg>
       {active && (
-        <div className="ad-ink-controls">
+        <div
+          className="ad-ink-controls"
+          style={{ top: controlsBottom - 8, bottom: 'auto', transform: 'translateY(-100%)' }}
+        >
           <select
             aria-label="Ink tool"
             value={tool}
@@ -306,6 +345,8 @@ export default function InkCanvas({
               const p = past.current.pop();
               if (p) {
                 future.current.push(rows.current);
+                rows.current = p;
+                setVisibleStrokes(p);
                 onChange(p);
                 version((v) => v + 1);
               }
@@ -320,6 +361,8 @@ export default function InkCanvas({
               const n = future.current.pop();
               if (n) {
                 past.current.push(rows.current);
+                rows.current = n;
+                setVisibleStrokes(n);
                 onChange(n);
                 version((v) => v + 1);
               }

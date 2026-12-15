@@ -21,6 +21,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { zipFiles } from '../../../packages/shared/zip';
 import { getStroke } from 'perfect-freehand';
 import { Repository } from './repository';
+import { showPaperFall } from './paper-fall';
 import { magneticSnap } from '../../../packages/physics';
 import type { Note, Settings } from '../../../packages/shared/types';
 
@@ -84,6 +85,7 @@ async function requestQuit() {
   }
 }
 const notes = new Map<string, BrowserWindow>();
+const paperOverlays = new Map<string, BrowserWindow>();
 const collapsed = new Map<string, { width: number; height: number }>();
 const windowIds = new Set<number>();
 const timers: NodeJS.Timeout[] = [];
@@ -437,6 +439,10 @@ function setupIPC() {
   });
   for (const method of ['duplicate', 'restore', 'vault'] as const)
     handle(method, async (noteId) => {
+      if (method === 'restore') {
+        const overlay = paperOverlays.get(id(noteId));
+        if (overlay && !overlay.isDestroyed()) overlay.close();
+      }
       const editing = notes.get(id(noteId));
       if (editing) await drainWindow(editing);
       const n = repo[method](id(noteId));
@@ -448,7 +454,6 @@ function setupIPC() {
     const editing = notes.get(id(noteId));
     if (editing) await drainWindow(editing);
     const n = repo.trash(id(noteId));
-    broadcast();
     const w = notes.get(noteId);
     if (w) {
       main?.webContents.send('aether:command', 'deleted:' + n.id);
@@ -472,36 +477,26 @@ function setupIPC() {
         });
         undo.show();
       }
-      w.webContents.send('aether:command', 'gravity');
       w.setIgnoreMouseEvents(true);
       w.setFocusable(false);
       w.blur();
       const s = repo.settings();
-      if (s.motion === 'off') {
-        closedSafely.add(w.id);
-        w.close();
-      } else {
-        const initial = w.getBounds(),
-          bottom = screen.getDisplayMatching(initial).bounds;
-        const start = Date.now();
-        const timer = setInterval(() => {
-          if (w.isDestroyed()) {
-            clearInterval(timer);
-            return;
-          }
-          const t = (Date.now() - start) / 1000;
-          w.setPosition(
-            initial.x + Math.round(Math.sin(t * 4) * 15),
-            initial.y + Math.round(1100 * t * t),
-          );
-          if (initial.y + 1100 * t * t > bottom.y + bottom.height || t > 1.2) {
-            clearInterval(timer);
-            closedSafely.add(w.id);
-            w.close();
-          }
-        }, 16);
+      const reduced = await w.webContents
+        .executeJavaScript("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        .catch(() => true);
+      if (s.motion !== 'off' && !reduced) {
+        try {
+          const overlay = await showPaperFall(w, n, s.motion === 'cinematic');
+          paperOverlays.set(n.id, overlay);
+          overlay.once('closed', () => paperOverlays.delete(n.id));
+        } catch (e) {
+          log('Paper fall skipped: ' + String(e));
+        }
       }
+      closedSafely.add(w.id);
+      if (!w.isDestroyed()) w.close();
     }
+    broadcast();
     return n;
   });
   handle('remove', async (noteId) => {

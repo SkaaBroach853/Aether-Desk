@@ -40,6 +40,7 @@ import {
   type Snapshot,
 } from '../../../packages/shared/types';
 import NoteEditor from './components/NoteEditor';
+import FallingPaper from './components/FallingPaper';
 import { inkPath } from './components/InkCanvas';
 import { templateSeed } from '../../../packages/editor/templates';
 import { readableInk } from '../../../packages/ui/color';
@@ -1424,7 +1425,7 @@ export default function App() {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {falling && (
+        {falling && snapshot?.settings.deleteEffect !== 'gravity' && (
           <motion.div
             className={'falling-note effect-' + snapshot?.settings.deleteEffect}
             style={{ background: falling.color }}
@@ -1450,6 +1451,13 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      {falling && snapshot?.settings.deleteEffect === 'gravity' && (
+        <FallingPaper
+          note={falling}
+          cinematic={snapshot?.settings.motion === 'cinematic'}
+          onComplete={() => setFalling(null)}
+        />
+      )}
       {falling && (
         <div className="gravity-bin">
           <Trash2 size={48} />

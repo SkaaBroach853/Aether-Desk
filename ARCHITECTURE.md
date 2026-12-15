@@ -16,6 +16,8 @@ Structured note payloads contain rich text, tasks, vector ink and organization m
 
 ## Modules
 
+Gravity Drop captures the saved note into memory, then displays a sandboxed, click-through transparent native overlay. A time-based drag trajectory and textured mesh render flutter, bending and shading; the original editor window closes. Restoring the note closes its transient overlay. This renderer has no preload or IPC access and uses a script-hash CSP. The same mesh renderer handles the default workspace effect.
+
 | Directory                     | Responsibility                                         |
 | ----------------------------- | ------------------------------------------------------ |
 | `packages/shared`             | Cross-process types and ZIP export                     |

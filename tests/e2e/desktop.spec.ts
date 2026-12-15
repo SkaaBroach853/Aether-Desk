@@ -117,6 +117,7 @@ test('offline desktop note, editor, clipboard, floating windows, gravity, vault 
   await page.getByLabel('Note title', { exact: true }).fill('An idea worth keeping');
   const prose = page.locator('.ad-prose');
   await prose.fill('A real offline note. Unicode ✓ and an original thought.');
+  await page.getByLabel('Note settings', { exact: true }).click();
   await page.getByLabel('Copy note', { exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.aether.readClipboard()).text))
@@ -347,6 +348,7 @@ test('ink, deliberate task gesture, clipboard cut undo, sanitization and rendere
   const content = page.locator('.ad-prose');
   await content.click();
   await page.keyboard.press('Control+A');
+  await page.getByLabel('Note settings', { exact: true }).click();
   await page.getByLabel('Cut selection or note', { exact: true }).click();
   await expect
     .poll(() => page.evaluate(async () => (await window.aether.readClipboard()).text))

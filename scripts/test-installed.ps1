@@ -19,5 +19,5 @@ $env:AETHER_PACKAGED = $executable
 node scripts/test-packaged.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Installed application integration tests failed.' }
 $result = Get-Content -LiteralPath 'D:\AetherDesk\storage\logs\installation.json' -Raw | ConvertFrom-Json
-$result | Add-Member -NotePropertyName integrationScenariosPassed -NotePropertyValue 5 -Force
+$result | Add-Member -NotePropertyName integrationScenariosPassed -NotePropertyValue 7 -Force
 $result | ConvertTo-Json | Set-Content -LiteralPath 'D:\AetherDesk\storage\logs\installation.json' -Encoding UTF8

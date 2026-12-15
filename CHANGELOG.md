@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 release candidate — 15 December 2026
+
+- Fixed malformed ink paths that saved strokes without displaying them. Added visible-pixel, scrolling, rapid-stroke, undo/redo and reopening regression checks.
+- Replaced the opaque native falling window with a transparent, non-interactive paper layer. Captured text and handwriting now flutter with drag-limited descent, changing tilt, mesh bending and smooth shading.
+- Simplified each note header to Pin, Ink and a three-dot settings menu, plus Close. Moved paper appearance, position lock, template, clipboard, attachments and window actions into settings.
+
 ## 1.0.0 release candidate — 15 December 2026
 
 - Created original AD folded-paper branding and the Aether Space stationery interface.

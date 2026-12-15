@@ -23,22 +23,26 @@
 .sidebar-note {
   flex-shrink: 0;
 }
-.gravity-dropping .ad-note {
-  animation: paper-detach 0.9s ease-in both;
-  transform-origin: 50% 0;
+.paper-capture .ad-note {
+  transform: none !important;
+  border-radius: 0 !important;
 }
-@keyframes paper-detach {
-  0% {
-    transform: perspective(800px) rotateX(0) rotate(0);
-  }
-  30% {
-    transform: perspective(800px) rotateX(-12deg) rotate(-4deg);
-    border-top-right-radius: 45px;
-  }
-  100% {
-    transform: perspective(800px) rotateX(18deg) rotate(22deg);
-    filter: blur(0.7px);
-  }
+.paper-capture .ad-note-header {
+  padding: 14px 20px;
+  background: transparent;
+  border: 0;
+}
+.paper-capture .ad-note-header input {
+  font-size: 18px;
+}
+.paper-capture .ad-note-header button,
+.paper-capture .ad-grip,
+.paper-capture .ad-rich-toolbar,
+.paper-capture .ad-note-footer,
+.paper-capture .ad-note-settings,
+.paper-capture .ad-find,
+.paper-capture .ad-ink-controls {
+  visibility: hidden !important;
 }
 @media (max-height: 850px) {
   .sidebar {
@@ -1577,6 +1581,13 @@ kbd {
   pointer-events: none;
   transform-origin: 50% 0;
   overflow: hidden;
+}
+.falling-paper-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  background: transparent;
 }
 .falling-note strong {
   font-size: 19px;
