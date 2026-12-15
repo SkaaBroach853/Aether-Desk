@@ -1,0 +1,38 @@
+appId: com.aadityadevadiga.aetherdesk
+productName: Aether Desk
+copyright: Copyright © 2026 Aaditya Devadiga
+directories:
+  output: release
+  buildResources: assets/icons
+files:
+  - apps/desktop/dist/**
+  - apps/desktop/dist-electron/**
+  - assets/icons/**
+  - package.json
+asar: true
+npmRebuild: false
+win:
+  icon: assets/icons/app.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  signExecutable: false
+nsis:
+  artifactName: AetherDesk-Setup.exe
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+  include: scripts/installer.nsh
+  installerSidebar: assets/icons/installer-sidebar.bmp
+  uninstallerSidebar: assets/icons/installer-sidebar.bmp
+portable:
+  artifactName: AetherDesk-Portable.exe
+protocols:
+  name: Aether Desk capture
+  schemes: [aetherdesk]

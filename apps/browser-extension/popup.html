@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>Aether Desk capture</title>
+  </head>
+  <body>
+    <header>
+      <img src="icon.png" alt="AD folded paper" />
+      <div>
+        <h1>Aether Desk</h1>
+        <small>A little piece of the web. Yours.</small>
+      </div>
+    </header>
+    <main>
+      <label for="key">Private pairing key</label
+      ><input
+        id="key"
+        type="password"
+        autocomplete="off"
+        placeholder="Pair from desktop Settings"
+      /><button id="pair">Save pairing key</button>
+      <p class="hint">
+        In Aether Desk → Settings → Pair Chrome, copy the key here. It stays in this browser
+        profile.
+      </p>
+      <hr />
+      <label><input type="checkbox" id="enabled" /> Enable captures for this website</label
+      ><textarea
+        id="text"
+        rows="5"
+        placeholder="Selected text, or a thought about this page…"
+      ></textarea>
+      <div class="row">
+        <button id="capture" class="primary">Save as sticky note ↗</button
+        ><button id="link">Save link</button>
+      </div>
+      <button id="annotate">Highlight selection on this page</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <h2>Saved on this website</h2>
+      <div id="entries"></div>
+      <button id="clear">Clear this website’s local history</button>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

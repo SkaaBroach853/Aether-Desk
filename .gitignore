@@ -1,0 +1,10 @@
+node_modules/
+apps/desktop/dist/
+apps/desktop/dist-electron/
+storage/**
+release/**
+!release/.gitkeep
+playwright-report/
+test-results/
+*.log
+Application/

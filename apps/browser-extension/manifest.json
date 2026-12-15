@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Aether Desk — Web to paper",
+  "version": "1.0.0",
+  "description": "Capture selected text and links into your local Aether Desk. No servers, no accounts.",
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "action": { "default_popup": "popup.html", "default_icon": { "32": "icon.png" } },
+  "background": { "service_worker": "background.js" },
+  "icons": { "32": "icon.png", "128": "icon.png" }
+}

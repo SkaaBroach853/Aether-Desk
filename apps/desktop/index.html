@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Aether Desk — Write it. Swipe it. Keep it. Let it fall.</title>
+    <style>
+      .splash {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #f7f7ef;
+        color: #294c3c;
+        font-family: Segoe UI;
+        gap: 20px;
+      }
+      .splash svg {
+        width: 80px;
+        animation: unfold 1.2s ease-in-out infinite alternate;
+      }
+      .splash strong {
+        font: 28px Georgia;
+      }
+      .splash small {
+        font-size: 11px;
+        color: #82906e;
+      }
+      @keyframes unfold {
+        from {
+          transform: perspective(400px) rotateY(-18deg) translateY(5px);
+        }
+        to {
+          transform: perspective(400px) rotateY(12deg) translateY(-5px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash svg {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="splash">
+        <svg viewBox="0 0 48 48">
+          <path d="M5 40 21 6h10L16 40Z" fill="currentColor" />
+          <path d="M21 6h10c18 0 22 34 1 34H20l4-9h7c8 0 7-16 1-16h-7Z" fill="#93a77a" />
+          <path d="m21 6 4 9 6-9Z" fill="#d2dfae" /></svg
+        ><strong>Aether Desk</strong><small>Write it. Swipe it. Keep it. Let it fall.</small>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

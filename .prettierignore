@@ -1,0 +1,9 @@
+node_modules
+storage
+release
+Application
+apps/desktop/dist
+apps/desktop/dist-electron
+package-lock.json
+playwright-report
+assets
